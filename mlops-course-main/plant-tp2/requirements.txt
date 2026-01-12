@@ -1,0 +1,10 @@
+torch
+torchvision
+pillow
+numpy
+pandas
+scikit-learn
+ipykernel
+tqdm
+matplotlib
+fastapi

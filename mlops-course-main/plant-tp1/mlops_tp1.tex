@@ -1,0 +1,243 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+
+\definecolor{lightgray}{rgb}{0.95,0.95,0.95}
+
+\lstset{
+    language=Python,
+    backgroundcolor=\color{lightgray},
+    basicstyle=\ttfamily\small,
+    frame=single,
+    breaklines=true,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{teal},
+    showstringspaces=false
+}
+
+\title{TP MLOps -- Automatisation et versioning de la création d'un modèle d'apprentissage}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+%\tableofcontents
+
+\section*{Objectifs pédagogiques}
+
+L'objectif de ce TP est de faire pratiquer l'usage des techniques de MLOps pour la mise en place d'un modèle d'apprentissage automatique. 
+Pour cela, on vous guide dans les étapes de la mise en place des bonnes pratiques de MLOps à partir d'un cas concrêt.
+
+À l'issue de ce TP, vous devriez être en mesure de:
+\begin{itemize}
+%\item savoir mettre en place de bonnes pratiques de gestion de données
+\item savoir modifier le code d'apprentissage d'un modèle dans une version \lstinline!lightning! avec centralisation des paramètres
+\item savoir mettre en place une recherche de paramètres avec Optuna
+\item de suivre les résultats mde différents modèles à l'aide de MLFlow 
+\end{itemize}
+
+Il est fortement conseillé de s'inspirer de l'exemple du cours pour l'adapter à cette nouvelle tâche d'apprentissage.
+
+\section{Introduction}
+
+\subsection{Aspects techniques}
+
+%\begin{itemize}
+%\item le notebook est disponible ici : \url{todo}
+%\item les données sont localisées ici : \url{https://drive.google.com/drive/folders/146mRV4crT9BGd94qBIAcHzRDIsFyb0zq}
+%\end{itemize}
+
+Quelques contraintes techniques :
+\begin{itemize}
+\item ce TP a été préparé pour des utilisateurs de Linux
+\item les droits d'administration sur votre ordniateur pourraient être nécessaire
+\item a minima, il faut un environnement de dévelopment fonctionnel (python, git, venv, etc.)
+\item l'utilisation de VSCode est probablement une bonne idée ...
+\item un accès réseau sera nécessaire
+\end{itemize}
+
+\subsection{Contexte}
+
+Dans ce TP, l'objectif est de construire un modèle de prédiction de maladies de la tomate à partir d'images de feuilles. 
+
+Pour cela, on vous met à disposition le résultat du travail de data-scientists qui ont réalisé une preuve de concept. Votre objectif est de ``mettre en production'' ce modèle et, pour ce premier TP, de commencer par faire en sorte de tirer le meilleur de vos données et du modèle pour obtenir des performances ``optimales''.
+
+Vous disposez dans le dossier \texttt{TP\_PlantVillage} du depôt du cours :
+\begin{itemize}
+\item d'un jeu de données d'images (organisé en répertoires de maladie),
+\item d'un notebook qui a été réalisé par les data scientists pour préparer le modèle
+\end{itemize}
+
+\subsection{Créer un environnement de travail}
+
+\begin{enumerate}
+\item Créer un dossier vide pour ce projet
+\item Récupérer le contenu depuis le git du cours: données, notebook ainsi que le fichier \texttt{requirements.txt}
+%\item Initialiser un projet \texttt{git} local (NB: ce projet pourra rester totalement en local, c'est-à-dire que vous pourrez faire des \textit{commit}, mais ne pas faire de \textit{push})
+%\begin{lstlisting}[language=bash]
+%git init
+%\end{lstlisting}
+\item Créer un environnement virtuel pour votre projet
+\begin{lstlisting}[language=bash]
+python -m venv venv
+source venv/bin/activate
+\end{lstlisting}
+\item Installer les dépendances principales du projet
+\begin{lstlisting}[language=bash]
+pip install -r requirements.txt
+\end{lstlisting}
+\end{enumerate}
+
+L'étape d'installation peut être un peu longue selon les vitesses de téléchargement et les performances des ordinateurs. 
+Profitez de ce temps d'installation pour consulter le notebook et identifier les différentes étapes du procédure CRISP-ML et notamment~:
+\begin{itemize}
+\item feature engineering (un peu spécifique dans cet example)
+\item définition du modèle
+\begin{itemize}
+\item[$\rightarrow$] vous pouvez commencer à réfléchir aux hyper-paramètres que vous souhaiteriez explorer
+\end{itemize}
+\item apprentissage du modèle
+\item évaluation du modèle
+\end{itemize}
+
+Vous pourrez également \textbf{consulter les images du jeu de données} pour vous rendre compte de la tâche qu'on demande de réaliser.
+
+%\section{Gestion des données}
+%
+%\subsection{Mise en place de l'accès au données}
+%
+%\begin{enumerate}[resume}
+%\item installer DVC
+%\begin{lstlisting}[language=bash]
+%pipx install dvc
+%pip install dvc_gdrive
+%\end{lstlisting}
+%
+%Initialiser l'espace DVC et définir un dépôt 
+%\begin{lstlisting}[language=bash]
+%dvc init
+%dvc remote add plantvillage gdrive://1ikUpwnCaOawRrBTCM5UAK5OIPf7k0PHC
+%dvc remote default plantvillage
+%\end{lstlisting}
+
+
+\begin{enumerate}[resume]
+\item exécuter le notebook (vous pouvez réduire le nombre d'\textit{epochs} à 2 ou 3 pour éviter de perdre du temps)
+\end{enumerate}
+
+
+\section{Réorganisation du code du notebook}
+
+On procède maintenant par étape à la transformation des codes de ce notebook pour les rendre utilisable ensuite avec les librairies de MLOps.
+Cette étape est probablement la plus longue ... mais l'effort consenti sera récompenser par les possibilités nouvelles que permettront vos nouvelles version du modèle.
+
+\textbf{NB: Les manipulations attendues correspondent majoritairement à des copier-coller de code !}
+
+\subsection{Création de scripts}
+
+L'objectif de cette section est de transformer le notebook en un ensemble d'étape de traitement qui seront bien identifiées~:
+\begin{enumerate}[resume]
+\item Commencez par extraire du notebook un module python, e.g. \texttt{plant\_model.py}, qui contient les classes utiles pour le modèle (\lstinline!Dataset! et le module \lstinline!torch!). Pour simplifier, nous allons supprimer le \textit{early stopping} pour le moment.
+\item Extrayez ensuite un script qui créé les datasets et les sauvegarde en format \\
+L'enregistrement des données en format \textit{pickle} pourra se faire ainsi:
+\begin{lstlisting}
+import pickle
+
+...
+
+with open("train_ds.pkl", "wb") as handle:
+    pickle.dump(train_dataset, handle)
+\end{lstlisting}
+\begin{itemize}
+\item[$\rightarrow$] les fichiers pourraient faire l'objet d'un archivage avec la mise en place de DVC
+\end{itemize}
+\item Extrayez ensuite du notebook un script qui réalise l'apprentissage du modèle, enregistre ce modèle dans un fichier\\
+\begin{itemize}
+\item ce script prendra en entrée les données enregistrées. Le chargement des données en format \textit{pickle} pourra se faire ainsi:
+\begin{lstlisting}
+with open("train_ds.pkl", "rb") as handle:
+    train_dataset = pickle.load(handle)
+\end{lstlisting}
+\item vous supprimerez ce qui est lié au \textit{early stopping}
+\end{itemize}
+\item finalement définir un script ou un notebook qui chargera le modèle et l'appliquera le test du modèle
+\end{enumerate}
+
+\subsection{Transformation du modèle en module \lstinline!Lightning!}
+
+\begin{enumerate}[resume]
+\item créer un nouveau module Python pour définir une nouvelle classe qui définira un module \lstinline!Lightning!
+\item implémenter cette classe en définisant les fonctions suivantes :
+\begin{itemize}
+\item \lstinline!__init__(self)! pour la définition des couches du modèles
+\item \lstinline!forward(self, x)! la fonction de propagation vers l'avant
+\item \lstinline!training_step(self, batch, batch_idx)! l'implémentation d'un boucle d'apprentissage qui retourne la valeur de la \textit{loss} sur un batch
+\item \lstinline!validation_step(self, batch, batch_idx)! et \lstinline!testing_step(self, batch, batch_idx)! qui réalisent des choses similaires mais pour des jeux de donnéew différents
+\item \lstinline!configure_optimizers(self)! pour la définition de l'optimizer (vous pourrez ignorer l'utilisation du scheduler, ou bien consulter la documentation de Lightning pour voir comment l'intégrer)
+\end{itemize}
+\item en vous inspirant des exemples du cours, ajouter des logs pour suivre l'avancée des calculs
+\item ajouter un fonction principale à votre script qui utilisera cette nouvelle classe pour réaliser l'apprentissage du modèle en faisant appel à un \lstinline!L.Trainer!
+\item pensez à ajouter une sauvegarde de votre modèle
+\end{enumerate}
+
+De manière optionnel, vous pouvez consulter \href{https://lightning.ai/docs/pytorch/stable/common/early_stopping.html}{la documentation de Lightning} pour l'ajout d'une procédure de \textit{Early Stopping} similaire a celle qui avait été proposée.
+
+\subsection{Généralisation de la définition du modèle}
+
+\begin{enumerate}[resume]
+\item identifier des hyper-paramètres du modèles dont vous souhaiteriez étudier l'impact sur les performances du modèle (\textit{pour des raisons de temps du TP, il faut faire un choix restreint ...})
+\item modifier la classe pour que les hyper-paramètres soient donnés en paramètres de la fonction \lstinline!__init__! sous la forme d'un dictionnaire
+\item adapter les autres script pour reproduire l'apprentissage précédent
+\end{enumerate}
+
+
+\section{Optimiser les hyperparamètres}
+
+\subsection{Mise en place d'un suivi des expérimentations}
+
+\begin{enumerate}[resume]
+\item installer \texttt{mlflow} dans votre environnement
+\item consulter le cours pour savoir comment logger les \textit{loss} lors de l'apprentissage (et de la validation)
+\item modifier la définition de votre modèle pour logger les paramètres du modèle
+\item comparer différents modèles ``à la main''
+\begin{itemize}
+\item à partir de votre script d'exécution du modèle, lancer l'apprentissage de modèles en modifiant manuellement les paramètres à chaque fois.
+\item lancer l'interface de MLFlow depuis le même répertoire
+\begin{lstlisting}[language=bash]
+mlflow ui
+\end{lstlisting}
+\item aller avec votre navigateur sur \url{http://localhost:5000/} et comparer vos modèles à l'aide de l'interface
+\end{itemize} 
+%\item exécuter le script d'optimization des hyper-paramètres en réalisant le suivi en direct de l'amélioration des modèles
+\end{enumerate}
+
+
+\subsection{Réalisation d'une optimisation}
+
+On cherche maintenant à mettre en place une procédure d'optimization automatique des hyper-paramètres. Vous utiliserez pour cela le framework \lstinline!optuna!.
+
+\begin{enumerate}[resume]
+\item installer \texttt{optuna} dans votre environnement
+\item créer un nouveau script dédié à mener cette exploration des hyperparamètres
+\item créer une fonction \lstinline!experiment! qui implémente la réalisation d'une expérience consistant en l'apprentissage d'un modèle et son évaluation par la précision sur le jeu de test. Cette fonction devra prendre en paramètre le dictionnaire des paramètres du modèle, tel que vous l'avez défini.
+\item créer une fonction \lstinline!study_descr! qui définit l'étude par les paramètres à étudier pour l'expérimentation.
+\item ajouter un programme principal pour lancer l'expérimentation (restez raisonnable dans le nombre d'essais). Vous pourrez opter pour un \lstinline!GPSampler!.
+\item retourner dans l'interface de MLFlow et observer si vous obtenez les nouvelles exécutions, sinon, il faudra probablement modifier le script d'exécution pour indiquer l'usage de MLFlow (définir un nom d'expérimentation avec \lstinline!mlflow.set_experiment! et lancer la collecte \lstinline!mlflow.start_run!.
+\end{enumerate}
+
+
+
+
+\end{document}

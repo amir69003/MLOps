@@ -1,0 +1,39 @@
+{
+"headers": [
+	{
+		"name":"sepal.length",
+		"type":"numerical",
+		"precision":"float",
+		"unit":"cm",
+		"ontologyref":"http://purl.obolibrary.org/obo/PO_0009031"
+	},
+	{
+		"name":"petal.length",
+		"type":"numerical",
+		"precision":"float",
+		"unit":"cm",
+		"ontologyref":"http://purl.obolibrary.org/obo/PO_0009032"
+	},
+	{
+		"name":"sepal.width",
+		"type":"numerical",
+		"precision":"float",
+		"unit":"cm",
+		"ontologyref":"http://purl.obolibrary.org/obo/PO_0009031"
+	},
+	{
+		"name":"petal.width",
+		"type":"numerical",
+		"precision":"float",
+		"unit":"cm",
+		"ontologyref":"http://purl.obolibrary.org/obo/PO_0009032"
+	},
+	{
+		"name":"variety",
+		"type":"categorical",
+		"description":"Species of the plant",
+		"ontologyref":"https://www.wikidata.org/wiki/Property:P225"
+	}
+	
+]
+}

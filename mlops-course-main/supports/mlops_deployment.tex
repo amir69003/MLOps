@@ -1,0 +1,404 @@
+\documentclass[10pt]{beamer}
+
+\input{macros}
+
+\graphicspath{{./illustrations/}}
+
+\title{MLOps -- Deployment of ML models}
+\subtitle{}
+\author{T. Guyet}
+\date{\href{mailto:thomas.guyet@inria.fr}{thomas.guyet@inria.fr}}
+
+%\setbeamercovered{transparent=30}
+\begin{document}
+
+\frame{\titlepage}
+
+% ======================
+\section[Intro]{Reminder}
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Motivation: deploying effective machine learning models}
+
+\begin{itemize}
+\item Deploying = more than just a proof of concept model ... imagine that you want to release a ``commercial'' product that will be used!
+\item[$\rightarrow$] It is more than developing a model ...
+\item[$\rightarrow$] How to effectively manage this project!
+\item[$\rightarrow$] What are the best practices?
+\end{itemize}
+
+\begin{exampleblock}{}
+\centering
+\includegraphics[width=.7\textwidth]{deployment_example_remote}
+\end{exampleblock}
+
+\end{frame}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main steps of designing an ML model}
+
+\includegraphics[width=\textwidth]{cycle_ng}
+
+\begin{itemize}
+\item Deploy your ML prediction model
+\item Maintain the quality of the prediction ...
+\item In our scenario:
+\begin{itemize}
+\item Develop an app around the ML model (from camera to treatment recommendations)
+\item Choose the location and operate the model
+\item Maintain the quality of the prediction against potential changes:
+\begin{itemize}
+\item data shift: change of generation of cameras
+\item concept drift: distribution of disease may change due to climate change
+\end{itemize}
+\end{itemize}
+\end{itemize}
+
+\vfill
+{\tiny Illustration by A. NG}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+
+\begin{alertblock}{Deploying a machine learning model}
+\begin{itemize}
+\item Model as a service (with FastAPI)
+\item Packaging and Deploying a service
+\item Drifts and monitoring
+\item Example of on-line ML model based app
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{Putting all together ...}
+\begin{itemize}
+\item Orchestration
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{From a development cycle to a model life-cycle}
+
+\includegraphics[width=1.1\textwidth]{mlops_workflow_nologo}
+
+
+\vfill
+{\tiny Illustration adapted from Prasad Mahamulkar}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+\section[Deploying]{Deploy a machine learning model}
+
+
+\subsection{Technical solution for deploying a machine learning}
+%
+\begin{frame}{Different form of deployments}
+
+%\begin{alertblock}{Different form of deployments}
+\begin{itemize}
+\item Distribution of model binaries or sources
+\begin{itemize}
+\item Distribution: provide your model ML (publicly) for its use within a final product (integration)
+\item Model registry : a centralized repository for managing machine learning models throughout their lifecycle
+\begin{itemize}
+\item \href{https://huggingface.co/}{hugging face}: online repo of models (public models)
+\item \href{https://neptune.ai/blog/ml-model-registry}{neptune.ai} (frame
+\item \href{https://mlflow.org/docs/latest/ml/model-registry/}{MLflow}
+\item \href{https://docs.gitlab.com/user/project/ml/model_registry/}{gitlab}
+\end{itemize}
+\end{itemize}
+\item Model embedding on devices/chips
+\begin{itemize}
+\item model is seens as a piece of software to embed on chip
+\item technical transformation of the model
+\end{itemize}
+\item \color<2>{green}{\textbf<2>{Models as a service}} \only<2>{$\leftarrow$ most popular/visible}
+\begin{itemize}
+\item provide an interface to the model: API or user interface
+\item deliver an inference-service on-line
+\item connect other tools 
+\end{itemize}
+\end{itemize}
+%\end{alertblock}
+
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{Model as a service principle}
+
+\begin{columns}
+\begin{column}{.6\linewidth}
+\begin{itemize}
+\item "App": user front-end 
+\begin{itemize}
+\item software app
+\item web page
+\end{itemize}
+\item Back-end 
+\begin{itemize}
+\item embed your trained model (can be store in a model registry!)
+\item apply processing and inference
+\item return results
+\end{itemize}
+\item communication with API-REST
+\begin{itemize}
+\item[$\rightarrow$] python \texttt{fastapi} module
+\end{itemize}
+\end{itemize}
+\end{column}
+\begin{column}{.4\linewidth}
+\includegraphics[width=\textwidth]{InferenceAsService}
+\end{column}
+\end{columns}
+
+
+\begin{exampleblock}{}
+\begin{itemize}
+\item your model is protected, can be easily updated and monitor
+\item centralization of computation
+\begin{itemize}
+\item[$\rightarrow$] a production cost
+\item[$\rightarrow$] workload repartition strategy to minimize latency for all
+\end{itemize}
+\item open question: where apply preprocessings? 
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}[fragile]{Example with FastAPI: creation of a REST server}
+
+\begin{minted}[fontsize=\scriptsize]{python}
+app = FastAPI()
+
+
+class IrisFeatures(BaseModel):
+    """Pydantic data class with type verification"""
+
+    sepal_length: float
+    sepal_width: float
+    petal_length: float
+    petal_width: float
+
+
+# Define prediction endpoint
+@app.post("/predict")
+def predict(data: IrisFeatures):
+
+    test_data = [
+        [data.sepal_length, data.sepal_width, data.petal_length, data.petal_width]
+    ]
+
+	# apply the model
+    predictions_train = model(torch.Tensor(test_data))
+    pred_class = torch.argmax(predictions_train[0]).item()
+    confidence = predictions_train[0][pred_class].item()
+    
+    # return results (JSON)
+    return {"class": pred_class, "confidence": confidence}
+\end{minted}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%https://www.gradio.app/
+
+\begin{frame}[fragile]{Example with FastAPI: creation of a REST server}
+
+
+\begin{exampleblock}{Local execution of the server with \texttt{unicorn}}
+\begin{minted}[fontsize=\scriptsize]{bash}
+uvicorn myscript:app --reload
+\end{minted}
+
+interactive tests: \url{http://127.0.0.1:8000/docs/}
+
+\begin{minted}[fontsize=\scriptsize]{bash}
+curl -X 'POST' \
+  'http://127.0.0.1:8000/predict' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "sepal_length": 1.2,
+  "sepal_width": 3.4,
+  "petal_length": 1.9,
+  "petal_width": 4.3
+  }'
+\end{minted}
+\end{exampleblock}
+
+\begin{alertblock}{}
+\begin{itemize}
+\item very easy to implement
+\item applicable for most models and standard communication protocols
+\item easy to add features in the API
+\item possibility to secure and manage accesses (tokens, etc.)
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{Example with Plotly/Dash}
+
+\begin{columns}
+\begin{column}{.6\linewidth}
+\begin{itemize}
+\item design webapp in Python
+\item stateless apps: all connexions are independent runs
+\item suitable for dashboards
+\item two alternatives for model predictions
+\begin{itemize}
+\item the model in part of the application
+\item connect to an external inference service (!)
+\end{itemize}
+\end{itemize}
+\end{column}
+\begin{column}{.5\linewidth}
+\only<1>{\includegraphics[width=\textwidth]{dash_principle1}}
+\only<2>{\includegraphics[width=\textwidth]{dash_principle2}}
+\end{column}
+\end{columns}
+
+
+
+
+\begin{alertblock}{Alternative frameworks (python web services)}
+\begin{itemize}
+\item \href{https://flask.palletsprojects.com}{flask}: versatile
+\item \href{https://nicegui.io}{nicegui}: apparently very similar to dash
+\item \href{https://streamlit.io/}{streamlit}: oriented toward datascience / ML websites
+\item \href{https://shiny.posit.co/py/}{Shiny}: derived from the R shiny (from datascience dashboard)
+\item \href{https://www.gradio.app/}{Gradio}: less versatile, dedicated to ML models
+\end{itemize}
+\end{alertblock}
+
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{Deploying an application}
+
+\begin{itemize}
+\item Objective: make your application available publicly
+\item Challenge: ease the deployment (reproducibility)
+\item Solutions: 
+\begin{itemize}
+\item[$\Rightarrow$] Some of the frameworks above propose a deployment service
+\item[$\Rightarrow$] Containerization
+\begin{itemize}
+\item Docker (standard)
+\item Podman
+\item Kubernetes
+\item ...
+\end{itemize}
+\end{itemize}
+\item principle:
+\begin{itemize}
+\item create containers (docker images) of your application
+\item a container specifies all the execution environment
+\item containers can be deploy on heterogeneous infrastructure 
+\end{itemize}
+\end{itemize}
+
+\end{frame}
+
+
+\subsection{Model drifts and monitoring}
+
+
+\begin{frame}[fragile]{What is model drift}
+test
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{Different form of drift}
+test
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{MLOps solution: monitoring the drift}
+test
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{Frameworks for model monitoring}
+test
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+
+\begin{alertblock}{Deploying a machine learning model}
+\begin{itemize}
+\item Model as a service (with FastAPI)
+\item Packaging and Deploying a service
+\item Drifts and monitoring
+\item Example of on-line ML model based app
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{Putting all together ...}
+\begin{itemize}
+\item Orchestration
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+\section{Orchestration}{Orchestration}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}[fragile]{Références}
+\begin{itemize}
+\item \url{https://ensae-reproductibilite.github.io}
+\item \url{https://blog.stephane-robert.info/docs/mlops/}
+\item \url{https://www.bpesquet.fr/mlhandbook/engineering/introduction_to_mlops.html}
+\item \url{https://softwaremill.com/mlops-101-introduction-to-mlops/}
+\item \url{https://ml-ops.org/}
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\end{document}

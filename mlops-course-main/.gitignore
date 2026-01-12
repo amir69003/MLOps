@@ -1,0 +1,15 @@
+*/venv
+*/__pycache__
+*/lightning_logs
+plant-tp1/Tomato_base/*
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.vrb
+*.snm
+*.nav
+*.pkl
+*/_minted*
+venv/*

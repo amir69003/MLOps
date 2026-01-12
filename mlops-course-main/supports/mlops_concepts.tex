@@ -1,0 +1,1232 @@
+\documentclass[10pt]{beamer}
+
+\input{macros}
+
+\graphicspath{{./illustrations/}}
+
+\title{Introduction au MLOps}
+\subtitle{}
+\author{T. Guyet}
+\date{\href{mailto:thomas.guyet@inria.fr}{thomas.guyet@inria.fr}}
+
+\setbeamercovered{transparent=30}
+\begin{document}
+
+\frame{\titlepage}
+
+% ======================
+\section[Intro]{Introduction}
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Motivation: deploying effective machine learning models}
+
+\begin{itemize}
+\item Deploying = more than just a proof of concept model ... imagine that you want to release a ``commercial'' product that will be used!
+\item[$\rightarrow$] It is more than developing a model ...
+\item[$\rightarrow$] How to effectively manage this project!
+\item[$\rightarrow$] What are the best practices?
+\end{itemize}
+
+%\begin{exampleblock}%[Our scenario: prediction of tomatoes disease with a smartphone app']
+%    \begin{itemize}
+%        \item We want to support farmers or gardeners growing tomatoes
+%        \item We propose to provide a disease predictive tools
+%        \begin{enumerate}
+%        \item you take a picture if the tomatoes leaves
+%        \item the app identify (or not) a disease
+%        \item it suggests some treatments
+%        \end{enumerate}
+%        \item Core of the application: a predictive machine learning model from images
+%        \item[$\Rightarrow$] You have a proof of concept model!
+%    \end{itemize}
+%test
+%\end{exempleblock}
+
+
+
+\begin{exampleblock}{}
+\begin{itemize}
+        \item We want to support farmers or gardeners growing tomatoes
+        \item We propose to provide a disease predictive tools
+        \begin{enumerate}
+        \item you take a picture if the tomatoes leaves
+        \item the app identify (or not) a disease
+        \item it suggests some treatments
+        \end{enumerate}
+        \item Core of the application: a predictive machine learning model from images
+        \item[$\Rightarrow$] You have a proof of concept model!
+        %\item[$\Rightarrow$] Your success relies on the effectiveness
+    \end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Deployment example}
+\includegraphics[width=\textwidth]{deployment_example_local}
+\note{the device can be a smartphone or a smart camera on a robot that goes in the fields}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Deployment example}
+\includegraphics[width=\textwidth]{deployment_example_remote}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main steps of designing an ML model}
+
+\includegraphics<1>[width=\textwidth]{cycle_ng_step1}
+\includegraphics<2>[width=\textwidth]{cycle_ng_step2}
+\includegraphics<3>[width=\textwidth]{cycle_ng_step3}
+\includegraphics<4>[width=\textwidth]{cycle_ng}
+
+\only<1>{
+\begin{itemize}
+\item Define the objectives of the ML project
+\item In our scenario:
+\begin{itemize}
+\item $X \leadsto Y$ model : $X$: image + date + location, \note{locations and date may improve the disease diagnosis, easy to collect from a device or in image meta-data}
+$y$: disease class \note{could be a segmentation of the image}
+\item Key metrics: accuracy, false negatives, latency
+\item Concerns of computing resources
+\end{itemize}
+\end{itemize}
+}
+
+\only<2>{
+\begin{itemize}
+\item Define the data (and preprocessings/feature engineering)
+\item In our scenario:
+\begin{itemize}
+\item collect ``realistic'' data
+\begin{itemize}
+\item different cameras
+\item different seasons
+\item how much data are required?
+\end{itemize}
+\item collect ``labels''
+\begin{itemize}
+\item check consistency of the label ...
+\end{itemize}
+\item organisation strategy: image are massive data, data augmentation (data balance)
+\item define pre-processings of images: normalisation, etc. \note{beginning of the next part ...}
+\end{itemize}
+\item key metrics: nb labeled images, class balance, label agreement, number of missing data, etc.
+\end{itemize}
+}
+
+\only<3>{
+\begin{itemize}
+\item Train a ML prediction model
+\item In our scenario:
+\begin{itemize}
+\item Choose a ML model to estimate $X \leadsto Y$
+\begin{itemize}
+\item Experimental part: test and evaluate different models/hyperparameters to identify which model it the best ...
+\item Basics: conduct evaluations on test set (an possibly with cross-validation) (why~?) \note{reminder about the cross-validation}
+\end{itemize}
+\item Key metrics: accuracy, false negatives (on test set)
+\end{itemize}
+\end{itemize}
+}
+
+\only<4>{
+\begin{itemize}
+\item Deploy your ML prediction model
+\item Maintain the quality of the prediction ...
+\item In our scenario:
+\begin{itemize}
+\item Develop an app around the ML model (from camera to treatment recommendations)
+\item Choose the location and operate the model
+\item Maintain the quality of the prediction against potential changes:
+\begin{itemize}
+\item data shift: change of generation of cameras
+\item concept drift: distribution of disease may change due to climate change
+\end{itemize}
+\end{itemize}
+\end{itemize}
+}
+
+\vfill
+{\tiny Illustration by A. NG}
+
+\note{How can you organize that in a ML project: Use the example of a notebook to represent the processing chain : take the example of a }
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{From a pipeline to a development cycle of models}
+
+\centering
+\includegraphics[height=.8\textheight]{crips_ml}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{From a development cycle to a model life-cycle}
+
+\includegraphics[width=1.1\textwidth]{mlops_workflow_nologo}
+
+
+\vfill
+{\tiny Illustration adapted from Prasad Mahamulkar}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+\begin{frame}{Another point of view}
+
+\includegraphics[width=1\textwidth]{ml-engineering}
+
+\vfill
+{\tiny Illustration from https://ml-ops.org}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{What is MLOps?}
+
+\begin{alertblock}{}
+\begin{itemize}
+\item[$\Rightarrow$] management of model life-cycle at scale is complex!
+%\begin{itemize}
+%\item need tools 
+%\end{itemize}
+\note{can not be done by hand}
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{What is MLOps? (wikipedia)}
+MLOps is a paradigm that aims to deploy and maintain machine learning models in production \textbf{reliably} and \textbf{efficiently}. It bridges the \textbf{gap between machine learning development and production operations}, ensuring that models are \textit{robust}, \textit{scalable}, and aligned with business goals.
+\end{exampleblock}
+
+\begin{itemize}
+\item[$\Rightarrow$] leverage (many) dedicated tools to support the reliability and the efficiency of model life-cycle management
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{Different tasks ... different skills}
+
+\centering
+\includegraphics[height=.8\textheight]{mlops_profiles}
+
+\vfill
+{\tiny Illustration from Introducing MLOps. How to scale machine learning in the Enterprise, M. Treveil et al.}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{Datascientists practices are closer and closer to dev practices}
+
+\begin{columns}
+\begin{column}{.5\linewidth}
+\begin{itemize}
+\item in an industrial project, \textit{model code} is a small part of the project
+\item code intensive projects
+\item collaborative projects
+\item complex infrastructure for development and deployment
+\item possible stressing demand on the application
+\end{itemize}
+\end{column}
+\begin{column}{.5\linewidth}
+\includegraphics[width=\textwidth]{mlops_elements}
+\end{column}
+\end{columns}
+
+
+\end{frame}
+
+
+\begin{frame}{MLOps: Adaptation of DevOps principles for Machine Learning}
+
+{\small
+\begin{tabular}{p{.15\textwidth}p{.3\textwidth}p{.4\textwidth}}
+Aspect	& DevOps	& MLOps \\ \hline
+Artefacts à déployer	& Code source	& Code + données + modèles\\
+Tests	& Tests unitaires, intégration	& Tests + validation statistique du modèle\\
+Tracabilité	& Versioning du code	& Versioning C + D/M \\
+Déploiement	& CI/CD	& CI/CD + surveillance des performances\\
+Monitoring	& Logs, erreurs, uptime	& Drift de données, des perfs\\
+Reproductibilité	& Builds identiques	& Reproduire expériences avec de nouvelles données\\ \hline
+\end{tabular}
+}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}{Pourquoi le MLOps ?}
+%    \begin{itemize}
+%        \item Les performances chutent avec de nouvelles cohortes
+%        \item Résultats difficiles à reproduire
+%        \item Manque de traçabilité scientifique
+%        \item Exigences réglementaires en biomédical
+%    \end{itemize}
+%\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The mantras of MLOps project}
+    
+\begin{itemize}
+\item Tests\only<2->{: evaluate, optimize}
+\item Reproducibility\only<2->{: generalisation, applicability}
+\item Traceability\only<2->{: versioning}
+\item Monitoring\only<2->{: drift handling}
+\item Automation\only<2->{: data workflows, pipelines, orchestration}
+\end{itemize}
+
+... applicable to data, model and code!
+
+\note{interconnections between these dimensions : https://towardsdatascience.com/introduction-to-mlops-principles-c5d73a00aa76/}
+
+\vspace{1cm}
+\only<3>{\footnotesize
+\underline{Definition reminder:}
+MLOps is a paradigm that aims to deploy and maintain machine learning models in production \textbf{reliably} and \textbf{efficiently}. It bridges the \textbf{gap between machine learning development and production operations}, ensuring that models are \textit{robust}, \textit{scalable}, and aligned with business goals.}
+
+\end{frame}
+
+\begin{frame}[fragile]{Be kind with your future you ...}
+
+\centering
+\includegraphics[height=.8\textheight]{image_futurtoi}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+\uncover<1>{
+\only<1-2>{
+\begin{alertblock}{Deploying a machine learning model}
+\begin{itemize}
+\item Model as a service (with FastAPI)
+\item Packaging and Deploying a service
+\item Drifts and monitoring
+\item Example of on-line ML model based app
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{Putting all together ...}
+\begin{itemize}
+\item Orchestration
+\end{itemize}
+\end{exampleblock}
+}
+}
+\end{frame}
+
+
+\section[Data]{Data management}
+
+\begin{frame}{Some rules for good data management}
+
+\begin{block}{}
+\begin{itemize}
+\item Data is the gold of a machine learning project: it deserved to be carefully managed
+\begin{itemize}
+\item do not alter them
+\item preserve its informativeness
+\end{itemize}
+\item Think in a long term usage perspective
+\begin{itemize}
+\item The ML engineering will likely invite you to modify their preprocessing
+\item You can use it in other future projects
+\item Other people may be interested in using your data
+\end{itemize}
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{Basic rules}
+\begin{enumerate}
+\item ensure a secured long term storage of and access to raw data
+\item enrich as much as possible the data with meta-data
+\item transformed data must be regenerated on demand
+\item versioning of the data for traceability
+\end{enumerate}
+\end{alertblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{1. Secured and shared storage of raw data}
+
+\begin{block}{}
+\begin{itemize}
+\item raw data: data as it has been collected
+\item secured storage: 
+\begin{itemize}
+\item privacy constraints
+\item value protection
+\item long term access (results' reproducibility, long term readability)
+\end{itemize}
+\item shared access
+\begin{itemize}
+\item along the ML project, multiple people may require access to the data
+\item avoid useless copies
+\item manage versions for consistency
+\end{itemize}
+\item living or dead data: different strategies
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Example of epidemiological studies}
+\begin{itemize}
+\item hard privacy constraints (if personal data)
+\item HDS hosting: multiple replications, security guarantees
+\item the project holder as to ensure an 10 years access to the data (in case authorities would like to reanalyse results)
+\end{itemize}
+\end{exampleblock}
+
+\note{matter of data format is important, use files or databases}
+
+\note{IRIS: 
+
+use a gdrive storage https://drive.google.com/drive/folders/1ikUpwnCaOawRrBTCM5UAK5OIPf7k0PHC
+
+use CSV file
+}
+
+\end{frame}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{2. Add as much meta-data as possible}
+
+\begin{block}{Meta-data: data about the data}
+\begin{itemize}
+\item Meta-data: information to make sense from the data
+\item Meta-data file: Human and machine readable format to describe how to interpret the data
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Example of IRIS}
+\begin{itemize}
+\item CSV with numeric values
+\item example of possibly useful meta-data
+\begin{itemize}
+\item precise the unit of figures
+\item provide a textual description of the columns
+\item add reference to concepts in an ontology of plant anatomy
+\end{itemize}
+\end{itemize}
+\end{exampleblock}
+
+\begin{alertblock}{Even further: FAIR principles}
+\begin{itemize}
+\item Findable, Accessible, Interoperable, Reusable
+\item Semantic web technology
+\end{itemize}
+\end{alertblock}
+
+\note{illustration with meta-data of iris on gdrive}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{3. Reproducible pre-processings}
+
+\begin{itemize}
+\item data pre-processing: different operations to generate secondary data
+\only<1>{
+\begin{itemize}
+\item normalization of the data
+\item feature engineering: transformation of values, etc.
+\item data augmentation / class imbalance handling
+\item etc.
+\end{itemize}
+}
+\item[$\rightarrow$] generate a dataset ready for machine learning
+\item concept of ETL: Extract Transform Load
+\end{itemize}
+\only<2->{
+\begin{block}{}
+\begin{itemize}
+\item From notebook to scripts ...
+\begin{itemize}
+\item implement transformation 
+\item notebooks are not suitable (suitable for prototyping, explorations, etc)
+\end{itemize}
+\item Versioning of code: GIT
+\only<2>{
+\begin{columns}
+\begin{column}{.4\linewidth}
+\begin{itemize}
+\item branches of experiments
+\item back and forth process
+\end{itemize}
+\end{column}
+\begin{column}{.4\linewidth}
+\includegraphics[width=\textwidth]{git}
+\end{column}
+\end{columns}
+}
+\item Versioning of the environment: use configurable virtual environments
+\item Tracking provenance via meta-data
+\end{itemize}
+\end{block}
+}
+
+%\only<2>{
+%\centering
+%\includegraphics[width=.5\textwidth]{git}
+%}
+
+\only<3>{
+\vspace{-5pt}
+\begin{exampleblock}{IRIS: preprocessing}
+\begin{itemize}
+\item transformation of the notebook into pre-processing functions
+\item processing: scaling
+\end{itemize}
+\end{exampleblock}
+}
+
+\only<4>{
+\begin{alertblock}{}
+\begin{itemize}
+\item[$\Rightarrow$] how to prevent from inconsistency if preprocessing steps are modified?
+\end{itemize}
+\end{alertblock}
+}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{4. Versioning of the data}
+
+\begin{itemize}
+\item \alert{versioning of raw/transformed data: ensures reproducibility}
+\item ... but \texttt{git} is \textbf{not made for versioning large files}
+\item[$\rightarrow$] DVC (\url{https://doc.dvc.org}) is a tool to ensure version of data\\
+({\footnotesize alternative example: Pachyderm \url{https://github.com/pachyderm/pachyderm}})
+
+\begin{center}
+\includegraphics[width=0.5\textwidth]{dvc_logo}
+\end{center}
+
+\item principles similar to git submodules: 
+\begin{itemize}
+\item \texttt{.dvc} files target "remote" datasets (with different versions) (e.g., Amazon S3, gdrive, ssh, webdav), 
+\texttt{git} captures the versions of data: \texttt{.dvc} are versioned with \texttt{git}
+\end{itemize}
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{4. DVC example}
+
+\only<1>{\includegraphics[width=\textwidth]{dvc_ex1}}
+\only<2>{\includegraphics[width=\textwidth]{dvc_ex2}}
+\only<3>{\includegraphics[width=\textwidth]{dvc_ex3}}
+\only<4>{\includegraphics[width=.7\textwidth]{dvc_ex4a}}
+\only<5>{\includegraphics[width=.7\textwidth]{dvc_ex4b}}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{4. DVC pipelining}
+
+\begin{block}{Advanced (and powerfull) usage }
+\begin{itemize}
+\item DVC is also able to manage a pre-processing pipeline
+\item Each preprocessing step is a script that outputs new data files
+\item All staged data can be managed automatically by DVC
+\end{itemize}
+\end{block}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+
+\begin{alertblock}{Deploying a machine learning model}
+\begin{itemize}
+\item Model as a service (with FastAPI)
+\item Packaging and Deploying a service
+\item Drifts and monitoring
+\item Example of on-line ML model based app
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{Putting all together ...}
+\begin{itemize}
+\item Orchestration
+\end{itemize}
+\end{exampleblock}
+
+
+\end{frame}
+
+
+% ======================
+\section[Optim]{Model optimization}
+
+\begin{frame}[fragile]{Model optimization}
+\vspace{-3pt}
+\begin{alertblock}{}
+Assuming we have a clean dataset ready for training a model ... it is time to development of an efficient model
+\begin{itemize}
+\item which class of models is the best?
+\item which hyper-parameters of the model are the best?
+\item[$\Rightarrow$] need for exploring a (very) large set of possibilities
+\end{itemize}
+\end{alertblock}
+\vspace{-3pt}
+\begin{block}{Challenges}
+\begin{itemize}
+\item Ease the experiments with multiple complex settings
+\item Prevent from useless experiments
+\end{itemize}
+\end{block}
+\vspace{-3pt}
+\begin{exampleblock}{MLOps/autoML approach: automatisation of model exploration}
+\small
+\begin{enumerate}
+\item convert a scattered definition of a model into a coherent Python class: use Lightning modules
+\item consolidate all hyperparameters of a model (and its training procedure)
+\item automatize the exploration of hyper-parameters (Optuna or Ray tune)
+\end{enumerate}
+\end{exampleblock}
+%
+%\begin{exampleblock}{IRIS use-case}
+%\begin{itemize}
+%\item The ML notebook presents a single model and training procedure with default hyperparameters ...
+%\end{itemize}
+%\end{exampleblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}{1. PyTorch Lightning}
+
+\begin{itemize}
+\item \url{https://lightning.ai}\hfill \includegraphics[width=.3\textwidth]{lightning_logo}
+\begin{itemize}
+\item PyTorch Lightning is a layer on top of PyTorch
+\item provides high-level tools to ease the development of a classical ML model (and more)
+\end{itemize}
+\item \mintinline{python}{L.LightningModule}: embed all components of a machine learning model:
+\begin{itemize}
+\item model structure definition
+\item the forward definition
+\item the training step: forward and application of the loss function
+\item the validation step (optional)
+
+\end{itemize}
+\item[$\rightarrow$] and that's all ...
+\begin{itemize}
+\item no need to create the training loop anymore: \mintinline{python}{L.Trainer}
+\end{itemize}
+\item[$\rightarrow$] Lightning modules will also be useful to connect with logging tools (see later)
+\end{itemize}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}[fragile]{IRIS model definition: from notebook to structured}
+
+\begin{minted}[fontsize=\footnotesize]{python}
+class NeuralNetworkClassificationModel(nn.Module):
+    def __init__(self,input_dim,output_dim):
+        super().__init__()
+        self.input_layer    = nn.Linear(input_dim,128)
+        self.hidden_layer1  = nn.Linear(128,64)
+        self.output_layer   = nn.Linear(64,output_dim)
+        self.relu = nn.ReLU()
+    
+    def forward(self,x):
+        out =  self.relu(self.input_layer(x))
+        out =  self.relu(self.hidden_layer1(out))
+        out =  self.output_layer(out)
+        return out
+        
+input_dim  = 4 
+output_dim = 3
+model = NeuralNetworkClassificationModel(input_dim,output_dim)
+\end{minted}
+
+\note{model hyperparameters? number of layers and their dimension + choice of a relu + lr + batch sizes}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{2. Consolidate all your parameters: a good practice for traceability}
+
+\begin{columns}
+\begin{column}{.5\linewidth}
+\begin{itemize}
+\item gather parameter definitions in a single data structure (\mintinline{python}{dict})
+\item generalize your model code to ingest such description of parameters
+\item[$\rightarrow$] advantages of this approach:
+\begin{itemize}
+\item enforce to uncover the model hyper-parameters (those that you will have to adjust later)
+\item ease the traceability: \mintinline{python}{dict} can be saved in \texttt{yaml} or \texttt{json} files and versioned) (see \href{https://omegaconf.readthedocs.io/en/2.3_branch/}{\texttt{OmegaConf}} module)
+\end{itemize}
+\end{itemize}
+
+\end{column}
+\begin{column}{.5\linewidth}
+
+\begin{minted}[fontsize=\footnotesize]{json}
+{
+    "model": {
+        "l1_size": 128,
+        "l2_size": 64,
+    },
+    "data": {
+        "nb_classes": 3,
+        "nb_features": 4,
+    },
+    "training": {
+         "lr": 0.01, 
+         "batch_size": 16
+    }
+}
+\end{minted}
+\end{column}
+\end{columns}
+
+\begin{exampleblock}{}
+\begin{itemize}
+\item[$\rightarrow$] illustration with Iris model
+\end{itemize}
+\end{exampleblock}
+
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{3. Automatise hyper-parameters exploration}
+
+\begin{alertblock}{When data science becomes truly an experimentalist work}
+\begin{itemize}
+\item concept of ``\textit{Experiment}''
+\begin{itemize}
+\item An experiment = a run of a training + evaluation of a model
+\item An experiment depends on multiple parameters : dataset, feature engineering, model-class, hyper-parameters, ...
+\end{itemize}
+\item Study = Collection of experiments conducted to make a choice
+\begin{itemize}
+\item Experiment parameters: a wide search space
+\item Choice of the best parameters: minimisation of a \textit{loss}
+\end{itemize}
+\item[$\Rightarrow$] a.k.a autoML (\url{https://www.automl.org/automl/})
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{Exploring parameters: the brute force approach}
+
+{\footnotesize
+\begin{verbatim}
+for loss_type in MSE MAE HUBER; do
+    for layer1_size in 32 64 128; do
+        for layer2_size in 16 32 64; do
+            for ...
+                for ...
+                        # Some horrendous code
+                        # here to handle all of
+                        # the hyperparameters.
+                done
+            done
+        done
+    done
+done
+\end{verbatim}
+}
+
+\begin{alertblock}{}
+\begin{itemize}
+\item[$\Rightarrow$] not really easy to manage at scale 
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{Exploring parameters: the smart approach with \texttt{Optuna}}
+
+\begin{columns}
+\begin{column}{.75\linewidth}
+
+\begin{exampleblock}{Optuna \url{https://optuna.readthedocs.io}}
+\begin{itemize}
+\item An hyperparameter optimization framework to automate hyperparameter search
+\item Many different exploration strategies/algorithms
+\begin{itemize}
+\item complete strategies: grid search
+\item incomplete strategies: bayesian modeling, etc.
+\item sampling based explorations
+\end{itemize}
+\item advanced settings (look at the documentation for details)
+\begin{itemize}
+\item choice of the sampler
+\item choice of pruners (evaluate whether a sample of parameters have to be evaluated or not)
+\end{itemize}
+\item Parallelisation and distribution
+\item Dashboard: possibility to analyse the exploration
+\end{itemize}
+\end{exampleblock}
+\end{column}
+\begin{column}{.3\linewidth}
+\includegraphics[width=\textwidth]{optuna_histo}
+\includegraphics[width=\textwidth]{optuna_contour}
+\end{column}
+\end{columns}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}[fragile]{IRIS classification model Example}
+
+\begin{exampleblock}{}
+\begin{itemize}
+\item[$\rightarrow$] simply replace some parameters by their exploration description
+\end{itemize}
+\end{exampleblock}
+
+\begin{minted}[fontsize=\footnotesize]{python}
+params = {
+    "model": {
+        "l1_size": trial.suggest_int("l1_size", 32, 128, step=32),
+        "l2_size": trial.suggest_int("l2_size", 16, 64, step=16),
+    },
+    "data": {
+        "nb_classes": 3,
+        "nb_features": 4,
+    },
+    "training": {"lr": 0.01, "batch_size": 16, "max_epochs": 25},
+}
+\end{minted}
+
+\begin{alertblock}<2>{}
+\begin{itemize}
+\item[$\Rightarrow$] the simplicity to automatise hyper-parameter exploration motivates the use of Lightning Torch!
+\item so simple that we will have \textbf{so many settings to compare}? How to ease the comparison and the choices?
+\end{itemize}
+\end{alertblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section[Trace]{Traceability}
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+
+\begin{alertblock}{Deploying a machine learning model}
+\begin{itemize}
+\item Model as a service (with FastAPI)
+\item Packaging and Deploying a service
+\item Drifts and monitoring
+\item Example of on-line ML model based app
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{Putting all together ...}
+\begin{itemize}
+\item Orchestration
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+
+\begin{frame}[fragile]{Experiments traceability}
+
+\begin{itemize}
+\item traceability of the experiments/model runs
+\begin{itemize}
+\item during the learning (to manually stop if necessary)
+\item comparison across different runs
+\end{itemize}
+\item what is useful to collect?
+\begin{itemize}
+\item evaluation metrics
+\item experiment parameters
+\item hardware characteristics and usage
+\item partial results, eg. images (artifacts)
+\end{itemize}
+\item[$\rightarrow$] again ... it is difficult to manage by hand that collection at scale
+\end{itemize}
+
+\begin{alertblock}{Some frameworks to ease this collection/analysis}
+    \begin{itemize}
+        \item MLflow \url{https://mlflow.org}
+        \item Neptune.ai \url{https://neptune.ai}
+        \item Weights \& Biases \url{https://wandb.ai}
+        \item[$\Rightarrow$] similar functionalities
+    \end{itemize}
+\end{alertblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{MLFlow/Lightning principles}
+
+\begin{itemize}
+\item Two sides of MLFlow framework
+\begin{itemize}
+\item data collection while running the code: simply need to add logging command in your code
+\item dashboard to visualise and compare the experiments
+\end{itemize}
+\item Organisation with \textit{Experiment} / \textit{runs}
+\item Generate a directory per run that contains all logged information and artifacts
+\end{itemize}
+
+\begin{alertblock}{MLFlow with Lightning}
+\begin{itemize}
+\item Lightning has already a logging interface (compatible with Tensorboard)
+\item Lightning logs can be captured by MLFlow
+\item[$\rightarrow$] this usecase does not illustrate the basic commands of MLFlow
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{}
+\begin{itemize}
+\item[$\rightarrow$] illustration on our Iris Dataset usecase
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{frame}{Hydronaut: a framework that unify multiple functionalities}
+
+\begin{itemize}
+\item \url{https://gitlab.inria.fr/jrye/hydronaut} \includegraphics[width=3cm]{hydronaut_logo}
+\begin{itemize}
+\item[$\rightarrow$] Inria/AIstroSIght
+\end{itemize}
+\item a framework for exploring the depths of hyperparameter space
+\item main principles
+\begin{itemize}
+\item \mintinline{python}{Experiment} class with \mintinline{python}{dict} as parameters
+\item Define all hyperparameters in human-readable YAML configuration files
+\item connection between multiple framework: hydra, mlflow, optuna, lightning
+\end{itemize}
+\item simple adaptation of your own code with decorators
+%\begin{itemize}
+%\item 
+%\end{itemize}
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}[fragile]{Hydronaut example (demo file extract)}
+
+\begin{minted}[fontsize=\scriptsize]{python}
+@with_hydronaut(config_path='conf/config.yaml')
+class Dummy():
+    '''
+    A dummy class to show the user of the Hydronaut decorator. It is based on
+    the dummy Experiment subclass example.
+    '''
+    def __init__(self, config):
+        '''
+        Args:
+            config:
+                The configuration object which will be passed from the decorator
+                at runtime.
+        '''
+        self.config = config
+\end{minted}
+
+\hrule
+
+\begin{minted}[fontsize=\scriptsize]{yaml}
+# Configure experiment metadata.
+experiment:
+  name: Dummy
+  description: A dummy example experiment.
+  exp_class: experiment:DummyExperiment
+  params:
+    x: 0
+    y: 0
+    z: 0
+\end{minted}
+
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+%
+%% ======================
+%\section{Packaging et déploiement}
+%% ======================
+%
+%\begin{frame}{Du modèle au système clinique}
+%    \begin{itemize}
+%        \item Le modèle devient un artefact versionné
+%        \item API batch ou temps réel
+%        \item Sécurité et auditabilité
+%        \item Validation réglementaire
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Outils}
+%    \begin{itemize}
+%        \item Docker
+%        \item FastAPI / TorchServe
+%        \item CI/CD : GitHub Actions, GitLab CI
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Application au cas clinique}
+%    \begin{itemize}
+%        \item Entrée : données patient standardisées
+%        \item Sortie : risque estimé + incertitude
+%        \item Logs et contrôle d’accès
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Take-home message}
+%    \centering
+%    {\Large
+%    Déployer un modèle clinique, c’est déployer un système stable, sécurisé et auditable.
+%    }
+%\end{frame}
+%
+%% ======================
+%\section{Monitoring et drift}
+%% ======================
+%
+%\begin{frame}{Pourquoi monitorer ?}
+%    \begin{itemize}
+%        \item Data drift
+%        \item Concept drift
+%        \item Dégradation des performances
+%        \item Nouveaux protocoles et populations
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Outils}
+%    \begin{itemize}
+%        \item MLflow Model Registry
+%        \item Dashboards et alerting
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Exemple clinique}
+%    \begin{itemize}
+%        \item Nouvelle cohorte
+%        \item Chute de performance
+%        \item Analyse de la provenance
+%        \item Réentraînement sous contrôle
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Take-home message}
+%    \centering
+%    {\Large
+%    Un modèle clinique nécessite un suivi continu de ses performances et de sa sécurité.
+%    }
+%\end{frame}
+%
+%% ======================
+%\section{Orchestration et pipelines}
+%% ======================
+%
+%\begin{frame}{Des scripts isolés aux pipelines}
+%    \begin{itemize}
+%        \item Ingestion
+%        \item Nettoyage
+%        \item Feature engineering
+%        \item Entraînement
+%        \item Validation
+%        \item Déploiement
+%        \item Monitoring
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Outils}
+%    \begin{itemize}
+%        \item Airflow
+%        \item Prefect
+%        \item Snakemake
+%    \end{itemize}
+%\end{frame}
+%
+%\begin{frame}{Take-home message}
+%    \centering
+%    {\Large
+%    Les pipelines rendent un système ML répétable, maintenable et auditable.
+%    }
+%\end{frame}
+%
+%% ======================
+%\section{Synthèse}
+%% ======================
+%
+%\begin{frame}{Les idées clés}
+%    \begin{enumerate}
+%        \item MLOps = rendre le ML fiable et durable
+%        \item Reproductibilité $\neq$ réplicabilité
+%        \item FAIR \& provenance = fondations scientifiques
+%        \item Un modèle clinique est un système sociotechnique
+%        \item Le monitoring est indispensable
+%    \end{enumerate}
+%\end{frame}
+%
+%\begin{frame}{Questions / Discussion}
+%    \centering
+%    {\Large Merci pour votre attention !}
+%\end{frame}
+
+\section[CCL]{Conclusion}
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+
+\vfill
+\null
+
+%\begin{alertblock}{Deploying a machine learning model}
+%\begin{itemize}
+%\item Model as a service (with FastAPI)
+%\item Packaging and Deploying a service
+%\item Drifts and monitoring
+%\item Example of on-line ML model based app
+%\end{itemize}
+%\end{alertblock}
+%
+%\begin{exampleblock}{Putting all together ...}
+%\begin{itemize}
+%\item Orchestration
+%\end{itemize}
+%\end{exampleblock}
+
+\end{frame}
+
+
+\begin{frame}{Conclusion (MLOps for model development)}
+
+Industrial development of machine learning model requires \textbf{conducting massive experiments} to reach the best possible model
+
+\begin{block}{Reproduction and traceability of the experiments}
+\begin{itemize}
+\item Versioning code and data
+\item Make systematic exploration of the models
+\item Continuously assess the reproducibility
+\item[$\rightarrow$] requires to implement best development practices
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{MLOps: 3 levels of automation}
+\begin{itemize}
+\item manual process
+\item semi-automated
+\item end-to-end MLOps cycle
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{}
+\begin{itemize}
+\item[$\rightarrow$] Do I really need to implement such approaches?
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+
+%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Main ``stages'' of an MLOps project}
+
+\begin{alertblock}{MLOps best practices for developing a machine learning model}
+\begin{itemize}
+\item Data management (FAIR) and Data versioning (with DVC)
+\item Optimization of a machine learning model: principles (with Optuna)
+\item Traceability of model experiments (with MLFlow)
+\item Toward AutoML (with Hydronaut)
+\end{itemize}
+\end{alertblock}
+
+\begin{alertblock}{Deploying a machine learning model}
+\begin{itemize}
+\item Model as a service (with FastAPI)
+\item Packaging and Deploying a service
+\item Drifts and monitoring
+\item Example of on-line ML model based app
+\end{itemize}
+\end{alertblock}
+
+\begin{exampleblock}{Putting all together ...}
+\begin{itemize}
+\item Orchestration
+\end{itemize}
+\end{exampleblock}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{frame}[fragile]{Références}
+\begin{itemize}
+\item \url{https://ensae-reproductibilite.github.io}
+\item \url{https://blog.stephane-robert.info/docs/mlops/}
+\item \url{https://www.bpesquet.fr/mlhandbook/engineering/introduction_to_mlops.html}
+\item \url{https://softwaremill.com/mlops-101-introduction-to-mlops/}
+\item \url{https://ml-ops.org/}
+\end{itemize}
+
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%
+
+\end{document}
